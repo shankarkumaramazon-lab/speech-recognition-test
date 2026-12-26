@@ -1,0 +1,3367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Speech Recognition Test — Candidate Assessment Portal</title>
+  <meta name="description" content="Interactive Speech Recognition Test portal for reading-aloud assessments with passkey entry, live microphone recording, real-time transcription, attempt limits, and automated scorecard." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #f4f6f4;
+      --bg-accent: #e8eeea;
+      --surface: #ffffff;
+      --surface-subtle: #f8faf8;
+      --ink: #122023;
+      --ink-secondary: #4a5d61;
+      --ink-muted: #718386;
+      --border: #d8e1de;
+      --border-strong: #bac9c4;
+      --primary: #0f766e;
+      --primary-hover: #0d5f59;
+      --primary-soft: #e6f4f2;
+      --primary-border: #99d4ce;
+      --amber: #b45309;
+      --amber-soft: #fef3e2;
+      --amber-border: #f4cfa0;
+      --rose: #be123c;
+      --rose-hover: #9f1239;
+      --rose-soft: #ffeef2;
+      --rose-border: #f8b4c4;
+      --emerald: #047857;
+      --emerald-soft: #e7f8f1;
+      --shadow-sm: 0 2px 6px rgba(18, 32, 35, 0.04);
+      --shadow-md: 0 12px 32px -8px rgba(18, 32, 35, 0.09), 0 2px 8px rgba(18, 32, 35, 0.04);
+      --shadow-lg: 0 24px 60px -16px rgba(18, 32, 35, 0.14);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 22px;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-serif: 'DM Serif Display', Georgia, serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: var(--font-sans);
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(15, 118, 110, 0.07) 0%, transparent 40%),
+        radial-gradient(circle at 88% 92%, rgba(180, 83, 9, 0.05) 0%, transparent 38%),
+        linear-gradient(180deg, #f6f8f7 0%, #eff3f1 100%);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle tactile noise feel via fine dots on background */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(18, 32, 35, 0.03) 1px, transparent 1px);
+      background-size: 24px 24px;
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .brand-mark {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #0f766e 0%, #115e59 100%);
+      display: grid;
+      place-items: center;
+      color: #fff;
+      box-shadow: 0 6px 14px -4px rgba(15, 118, 110, 0.45);
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+    }
+
+    .brand-subtitle {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .topbar-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-secondary);
+      white-space: nowrap;
+    }
+
+    .status-chip.observing {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+      color: var(--rose);
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.82); }
+    }
+
+    .lang-select {
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 6px 28px 6px 12px;
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%234a5d61' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 10px center;
+      transition: border-color 0.2s ease;
+    }
+
+    .lang-select:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    /* Main Container */
+    .main-content {
+      flex: 1;
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 36px 24px 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Screen Transitions */
+    .screen {
+      display: none;
+      width: 100%;
+      animation: screenIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes screenIn {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-md);
+      overflow: hidden;
+    }
+
+    /* ---------------- SCREEN 1: LOGIN ---------------- */
+    .login-layout {
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      max-width: 960px;
+      margin: 0 auto;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .login-hero {
+      padding: 46px 42px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 255, 255, 0.12) 0%, transparent 45%),
+        linear-gradient(155deg, #0f766e 0%, #0d5c57 55%, #0c3d3f 100%);
+      color: #f4fbfa;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 32px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-hero::after {
+      content: "";
+      position: absolute;
+      right: -50px;
+      bottom: -50px;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      border: 28px solid rgba(255, 255, 255, 0.06);
+      pointer-events: none;
+    }
+
+    .login-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #a9e5de;
+      margin-bottom: 14px;
+    }
+
+    .login-hero h1 {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(2.1rem, 3.6vw, 2.85rem);
+      line-height: 1.08;
+      letter-spacing: -0.01em;
+      margin: 0 0 18px;
+      color: #ffffff;
+    }
+
+    .login-hero p {
+      font-size: 0.96rem;
+      line-height: 1.65;
+      color: rgba(244, 251, 250, 0.85);
+      margin: 0;
+      max-width: 38ch;
+    }
+
+    .hero-specs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .spec-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .spec-value {
+      font-family: var(--font-mono);
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #ffffff;
+    }
+
+    .spec-label {
+      font-size: 0.74rem;
+      color: rgba(244, 251, 250, 0.72);
+    }
+
+    .hero-wave {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      margin-top: 26px;
+      opacity: 0.8;
+    }
+
+    .hero-wave span {
+      display: block;
+      width: 4px;
+      border-radius: 99px;
+      background: #99f6e4;
+      animation: waveIdle 1.6s ease-in-out infinite;
+    }
+
+    @keyframes waveIdle {
+      0%, 100% { height: 6px; opacity: 0.45; }
+      50% { height: 26px; opacity: 0.95; }
+    }
+
+    .login-form-panel {
+      padding: 44px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: var(--surface);
+    }
+
+    .form-heading {
+      margin-bottom: 26px;
+    }
+
+    .form-heading h2 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin: 0 0 6px;
+      color: var(--ink);
+    }
+
+    .form-heading p {
+      margin: 0;
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+    }
+
+    .field-group {
+      margin-bottom: 16px;
+    }
+
+    .field-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 7px;
+    }
+
+    .field-wrap {
+      position: relative;
+    }
+
+    .field-icon {
+      position: absolute;
+      left: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--ink-muted);
+      pointer-events: none;
+      display: flex;
+    }
+
+    .field-input {
+      width: 100%;
+      padding: 12px 14px 12px 42px;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--surface-subtle);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-sm);
+      transition: all 0.18s ease;
+    }
+
+    .field-input::placeholder {
+      color: var(--ink-muted);
+      font-weight: 400;
+    }
+
+    .field-input:focus {
+      outline: none;
+      background: var(--surface);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3.5px rgba(15, 118, 110, 0.12);
+    }
+
+    .field-input.error {
+      border-color: var(--rose);
+      background: var(--rose-soft);
+      box-shadow: 0 0 0 3.5px rgba(190, 18, 60, 0.1);
+    }
+
+    .field-input.passkey-input {
+      font-family: var(--font-mono);
+      letter-spacing: 0.18em;
+      font-weight: 600;
+    }
+
+    .toggle-eye {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      cursor: pointer;
+      padding: 6px;
+      border-radius: 6px;
+      display: flex;
+    }
+
+    .toggle-eye:hover {
+      color: var(--ink);
+      background: var(--bg-accent);
+    }
+
+    .field-error-text {
+      display: none;
+      margin-top: 6px;
+      font-size: 0.77rem;
+      font-weight: 600;
+      color: var(--rose);
+    }
+
+    .field-error-text.visible {
+      display: block;
+    }
+
+    .alert-banner {
+      display: none;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--rose-soft);
+      border: 1px solid var(--rose-border);
+      color: var(--rose);
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+      line-height: 1.45;
+    }
+
+    .alert-banner.visible {
+      display: flex;
+      animation: shake 0.36s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 13px 22px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 0.92rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      text-decoration: none;
+    }
+
+    .btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+      box-shadow: 0 8px 18px -6px rgba(15, 118, 110, 0.45);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 12px 22px -8px rgba(15, 118, 110, 0.55);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: var(--ink-secondary);
+    }
+
+    .btn-danger {
+      background: var(--rose);
+      color: #ffffff;
+      box-shadow: 0 8px 18px -6px rgba(190, 18, 60, 0.45);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: var(--rose-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-full {
+      width: 100%;
+    }
+
+    .file-btn-wrap {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .file-btn-wrap input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.001;
+      cursor: pointer;
+      z-index: 5;
+      font-size: 0;
+    }
+
+    .file-btn-wrap input[type="file"]:disabled {
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+
+    .file-btn-wrap.is-disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+      pointer-events: none;
+      box-shadow: none !important;
+      transform: none !important;
+    }
+
+    .native-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+
+    .native-picker-row input[type="file"] {
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      color: var(--ink);
+      max-width: 100%;
+    }
+
+    .login-footer-note {
+      margin-top: 16px;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* ---------------- SCREEN 2: ACKNOWLEDGEMENT ---------------- */
+    .ack-card {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .ack-header {
+      padding: 34px 38px 26px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(180deg, #fafcfb 0%, #ffffff 100%);
+    }
+
+    .welcome-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .candidate-tag {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .ack-header h1 {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(1.7rem, 2.8vw, 2.2rem);
+      margin: 0 0 8px;
+      letter-spacing: -0.01em;
+    }
+
+    .ack-header p {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 0.94rem;
+      line-height: 1.55;
+    }
+
+    .ack-body {
+      padding: 30px 38px 34px;
+    }
+
+    .rules-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .rule-item {
+      display: flex;
+      gap: 14px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      align-items: flex-start;
+    }
+
+    .rule-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .rule-icon.warn {
+      background: var(--rose-soft);
+      color: var(--rose);
+    }
+
+    .rule-icon.amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .rule-title {
+      font-size: 0.88rem;
+      font-weight: 700;
+      margin: 0 0 4px;
+      color: var(--ink);
+    }
+
+    .rule-desc {
+      font-size: 0.8rem;
+      line-height: 1.48;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    .structure-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: #0e4f4a;
+      font-weight: 600;
+    }
+
+    .structure-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-pill {
+      padding: 4px 9px;
+      background: #ffffff;
+      border: 1px solid var(--primary-border);
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .consent-box {
+      display: flex;
+      align-items: flex-start;
+      gap: 13px;
+      padding: 16px 18px;
+      border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      margin-bottom: 24px;
+      user-select: none;
+    }
+
+    .consent-box:hover {
+      border-color: var(--primary);
+    }
+
+    .consent-box.checked {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .consent-box input[type="checkbox"] {
+      width: 19px;
+      height: 19px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .consent-text {
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .ack-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    /* ---------------- SCREEN 3: TEST INTERFACE ---------------- */
+    .test-wrapper {
+      max-width: 900px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Malpractice toast warning */
+    .warning-toast {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      color: var(--amber);
+      font-size: 0.83rem;
+      font-weight: 700;
+    }
+
+    .warning-toast.visible {
+      display: flex;
+      animation: screenIn 0.25s ease;
+    }
+
+    .warning-dismiss {
+      background: transparent;
+      border: none;
+      color: var(--amber);
+      font-weight: 800;
+      cursor: pointer;
+      font-size: 0.8rem;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+
+    .warning-dismiss:hover {
+      background: rgba(180, 83, 9, 0.1);
+    }
+
+    /* Progress Rail */
+    .progress-card {
+      padding: 18px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .progress-label {
+      font-size: 0.86rem;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .progress-sub {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-secondary);
+      font-family: var(--font-mono);
+    }
+
+    .step-dots {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .step-seg {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .step-bar {
+      height: 6px;
+      border-radius: 99px;
+      background: var(--bg-accent);
+      overflow: hidden;
+      position: relative;
+    }
+
+    .step-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--primary);
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+
+    .step-seg.done .step-bar-fill {
+      width: 100%;
+      background: var(--emerald);
+    }
+
+    .step-seg.current .step-bar-fill {
+      width: 55%;
+      background: var(--primary);
+    }
+
+    .step-caption {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+    }
+
+    .step-seg.current .step-caption {
+      color: var(--primary);
+    }
+
+    .step-seg.done .step-caption {
+      color: var(--emerald);
+    }
+
+    /* Main Question Card */
+    .question-card {
+      padding: 32px 34px 30px;
+    }
+
+    .q-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .q-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      color: var(--primary);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 6px;
+    }
+
+    .q-title {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(1.45rem, 2.5vw, 1.85rem);
+      margin: 0;
+      letter-spacing: -0.01em;
+    }
+
+    .q-badges {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+    }
+
+    .badge.marks {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    .badge.locked {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+      color: var(--rose);
+    }
+
+    /* Paragraph Reading Box */
+    .passage-box {
+      background: linear-gradient(180deg, #fafcfb 0%, #f4f8f6 100%);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 24px 26px;
+      margin-bottom: 24px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .passage-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 14px;
+    }
+
+    .passage-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .passage-line {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 10px;
+      align-items: baseline;
+      font-size: 1.07rem;
+      line-height: 1.62;
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    .line-num {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-align: right;
+      user-select: none;
+    }
+
+    .word-token {
+      border-radius: 4px;
+      padding: 1px 2px;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .word-token.matched {
+      background: rgba(4, 120, 87, 0.14);
+      color: #064e3b;
+    }
+
+    .word-token.missed {
+      background: rgba(190, 18, 60, 0.09);
+      color: #881337;
+      text-decoration: underline wavy rgba(190, 18, 60, 0.45);
+      text-underline-offset: 3px;
+    }
+
+    /* Recording Console */
+    .recorder-console {
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      padding: 22px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .recorder-console.is-recording {
+      border-color: var(--rose-border);
+      background: linear-gradient(180deg, #fff9fa 0%, #ffffff 100%);
+    }
+
+    .console-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .attempt-tracker {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .attempt-title {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink-secondary);
+    }
+
+    .attempt-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .attempt-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      background: var(--bg-accent);
+      color: var(--ink-muted);
+      border: 1px solid var(--border);
+    }
+
+    .attempt-pill.used {
+      background: var(--primary-soft);
+      border-color: var(--primary-border);
+      color: var(--primary);
+    }
+
+    .attempt-pill.exhausted {
+      background: var(--rose-soft);
+      border-color: var(--rose-border);
+      color: var(--rose);
+    }
+
+    .rec-timer {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .rec-indicator {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--border-strong);
+    }
+
+    .recorder-console.is-recording .rec-indicator {
+      background: var(--rose);
+      animation: pulse 1s infinite;
+    }
+
+    /* Waveform Canvas */
+    .visualizer-wrap {
+      height: 68px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #waveformCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .viz-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      pointer-events: none;
+    }
+
+    .viz-placeholder.hidden {
+      display: none;
+    }
+
+    /* Control Row */
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .controls-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Transcript Preview */
+    .transcript-panel {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      padding: 16px 18px;
+      border-radius: var(--radius-sm);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .transcript-panel.visible {
+      display: flex;
+    }
+
+    .transcript-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .transcript-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+    }
+
+    .match-chip {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border: 1px solid #a7e3c9;
+    }
+
+    .transcript-text {
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--ink-secondary);
+      margin: 0;
+      min-height: 24px;
+    }
+
+    .audio-playback-wrap {
+      display: none;
+      align-items: center;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      flex-wrap: wrap;
+    }
+
+    .audio-playback-wrap.visible {
+      display: flex;
+    }
+
+    .audio-playback-wrap audio {
+      flex: 1;
+      min-width: 220px;
+      height: 36px;
+    }
+
+    /* Mic Fallback Box */
+    .fallback-box {
+      display: none;
+      padding: 14px 16px;
+      border-radius: var(--radius-sm);
+      background: var(--amber-soft);
+      border: 1px solid var(--amber-border);
+      font-size: 0.82rem;
+      color: #7c3504;
+      gap: 10px;
+      flex-direction: column;
+    }
+
+    .fallback-box.visible {
+      display: flex;
+    }
+
+    .fallback-textarea {
+      width: 100%;
+      min-height: 76px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--amber-border);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      color: var(--ink);
+      background: #fff;
+      resize: vertical;
+    }
+
+    .q-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .q-hint {
+      font-size: 0.81rem;
+      color: var(--ink-secondary);
+      font-weight: 500;
+    }
+
+    /* ---------------- SCREEN 4: RESULTS ---------------- */
+    .results-card {
+      max-width: 880px;
+      margin: 0 auto;
+    }
+
+    .results-hero {
+      padding: 38px 38px 32px;
+      background: linear-gradient(155deg, #0f766e 0%, #0d5c57 60%, #0c3d3f 100%);
+      color: #ffffff;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .results-eyebrow {
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #a9e5de;
+      margin-bottom: 8px;
+    }
+
+    .results-hero h1 {
+      font-family: var(--font-serif);
+      font-weight: 400;
+      font-size: clamp(1.8rem, 3vw, 2.35rem);
+      margin: 0 0 10px;
+    }
+
+    .results-hero p {
+      margin: 0;
+      font-size: 0.92rem;
+      color: rgba(255, 255, 255, 0.84);
+      line-height: 1.55;
+    }
+
+    .score-ring-wrap {
+      position: relative;
+      width: 152px;
+      height: 152px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .score-ring-svg {
+      width: 152px;
+      height: 152px;
+      transform: rotate(-90deg);
+    }
+
+    .score-ring-bg {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.18);
+      stroke-width: 11;
+    }
+
+    .score-ring-fill {
+      fill: none;
+      stroke: #99f6e4;
+      stroke-width: 11;
+      stroke-linecap: round;
+      stroke-dasharray: 408.4;
+      stroke-dashoffset: 408.4;
+      transition: stroke-dashoffset 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .score-ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .score-big {
+      font-family: var(--font-mono);
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1;
+      color: #ffffff;
+    }
+
+    .score-of {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #a9e5de;
+      margin-top: 4px;
+    }
+
+    .results-body {
+      padding: 30px 38px 36px;
+    }
+
+    .summary-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .stat-tile {
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 1.22rem;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .candidate-summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px 28px;
+      padding: 16px 20px;
+      border-radius: var(--radius-sm);
+      background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
+      margin-bottom: 24px;
+      font-size: 0.84rem;
+    }
+
+    .candidate-summary span strong {
+      color: #0d4b46;
+      margin-right: 6px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      margin-bottom: 24px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--ink-muted);
+      padding: 13px 16px;
+      background: var(--surface-subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody td {
+      padding: 14px 16px;
+      font-size: 0.88rem;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tfoot td {
+      padding: 15px 16px;
+      font-size: 0.94rem;
+      font-weight: 800;
+      background: var(--surface-subtle);
+      border-top: 1.5px solid var(--border-strong);
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+      font-weight: 600;
+    }
+
+    .accuracy-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bar-track {
+      flex: 1;
+      height: 7px;
+      border-radius: 99px;
+      background: var(--bg-accent);
+      overflow: hidden;
+      min-width: 72px;
+    }
+
+    .bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 99px;
+    }
+
+    .results-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .footer-credit {
+      text-align: center;
+      padding: 16px 24px 28px;
+      font-size: 0.76rem;
+      color: var(--ink-muted);
+    }
+
+    /* Confetti canvas */
+    #confettiCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 90;
+    }
+
+    /* Responsive */
+    @media (max-width: 820px) {
+      .login-layout {
+        grid-template-columns: 1fr;
+      }
+      .login-hero {
+        padding: 32px 26px;
+      }
+      .login-form-panel {
+        padding: 32px 26px;
+      }
+      .rules-grid {
+        grid-template-columns: 1fr;
+      }
+      .summary-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .results-hero {
+        grid-template-columns: 1fr;
+        text-align: center;
+        justify-items: center;
+        padding: 32px 24px;
+      }
+      .ack-header, .ack-body, .question-card, .results-body {
+        padding-left: 22px;
+        padding-right: 22px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .main-content {
+        padding: 20px 14px 48px;
+      }
+      .topbar-inner {
+        padding: 12px 14px;
+      }
+      .hero-specs {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .passage-box {
+        padding: 18px 16px;
+      }
+      .passage-line {
+        font-size: 0.96rem;
+      }
+      .recorder-console {
+        padding: 16px;
+      }
+      .controls-row, .q-footer, .results-actions, .ack-actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .controls-left {
+        width: 100%;
+      }
+      .controls-left .btn, .q-footer .btn, .results-actions .btn, .ack-actions .btn {
+        width: 100%;
+      }
+    }
+
+    @media print {
+      body {
+        background: #fff !important;
+      }
+      body::before, .topbar, .results-actions, .footer-credit, #confettiCanvas {
+        display: none !important;
+      }
+      .main-content {
+        padding: 0 !important;
+      }
+      .results-card {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+      .results-hero {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="confettiCanvas"></canvas>
+
+  <div class="app-shell">
+    <!-- HEADER -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" x2="12" y1="19" y2="22"/>
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Speech Recognition Test</div>
+            <div class="brand-subtitle">Official Reading &amp; Pronunciation Portal</div>
+          </div>
+        </div>
+
+        <div class="topbar-meta">
+          <select id="langSelect" class="lang-select" aria-label="Speech Recognition Language">
+            <option value="en-IN" selected>Accent: English (India)</option>
+            <option value="en-US">Accent: English (US)</option>
+            <option value="en-GB">Accent: English (UK)</option>
+          </select>
+          <div id="observationChip" class="status-chip" style="display:none;">
+            <span class="pulse-dot"></span>
+            <span id="observationText">Under Observation · 00:00</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- ==================== SCREEN 1: LOGIN ==================== -->
+      <section id="screen-login" class="screen active" aria-labelledby="login-title">
+        <div class="card login-layout">
+          <div class="login-hero">
+            <div>
+              <div class="login-eyebrow">Live Voice Evaluation</div>
+              <h1 id="login-title">Speech Recognition Test</h1>
+              <p>
+                A structured read-aloud assessment measuring clarity, fluency, and spoken word accuracy across five progressive passages.
+              </p>
+              <div class="hero-wave" aria-hidden="true">
+                <span style="animation-delay:0s"></span>
+                <span style="animation-delay:0.15s"></span>
+                <span style="animation-delay:0.3s"></span>
+                <span style="animation-delay:0.45s"></span>
+                <span style="animation-delay:0.2s"></span>
+                <span style="animation-delay:0.6s"></span>
+                <span style="animation-delay:0.35s"></span>
+                <span style="animation-delay:0.1s"></span>
+                <span style="animation-delay:0.5s"></span>
+                <span style="animation-delay:0.25s"></span>
+                <span style="animation-delay:0.7s"></span>
+                <span style="animation-delay:0.4s"></span>
+              </div>
+            </div>
+
+            <div class="hero-specs">
+              <div class="spec-item">
+                <span class="spec-value">5</span>
+                <span class="spec-label">Passages</span>
+              </div>
+              <div class="spec-item">
+                <span class="spec-value">50</span>
+                <span class="spec-label">Total Marks</span>
+              </div>
+              <div class="spec-item">
+                <span class="spec-value">3x</span>
+                <span class="spec-label">Max Attempts</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="login-form-panel">
+            <div class="form-heading">
+              <h2>Candidate Sign In</h2>
+              <p>Enter your details and the authorized pass key to open the test portal.</p>
+            </div>
+
+            <div id="loginAlert" class="alert-banner" role="alert">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:1px;">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+              </svg>
+              <span id="loginAlertText">Wrong pass key. Please enter the valid pass key to access the test.</span>
+            </div>
+
+            <form id="loginForm" novalidate>
+              <div class="field-group">
+                <label class="field-label" for="candidateName">Full Name</label>
+                <div class="field-wrap">
+                  <span class="field-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  </span>
+                  <input id="candidateName" type="text" class="field-input" placeholder="e.g. Aarav Sharma" autocomplete="name" required />
+                </div>
+                <div id="errName" class="field-error-text">Please enter your full name.</div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="candidateMobile">Mobile Number</label>
+                <div class="field-wrap">
+                  <span class="field-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"/><path d="M12 18h.01"/></svg>
+                  </span>
+                  <input id="candidateMobile" type="tel" class="field-input" placeholder="e.g. 9876543210" autocomplete="tel" maxlength="15" required />
+                </div>
+                <div id="errMobile" class="field-error-text">Please enter a valid 10-digit mobile number.</div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="candidateEmail">Mail ID</label>
+                <div class="field-wrap">
+                  <span class="field-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                  </span>
+                  <input id="candidateEmail" type="email" class="field-input" placeholder="e.g. aarav@example.com" autocomplete="email" required />
+                </div>
+                <div id="errEmail" class="field-error-text">Please enter a valid email address.</div>
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="candidatePasskey">
+                  <span>Pass Key</span>
+                  <span style="font-weight:500;color:var(--ink-muted);font-size:0.74rem;">6-digit code</span>
+                </label>
+                <div class="field-wrap">
+                  <span class="field-icon">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  </span>
+                  <input id="candidatePasskey" type="password" inputmode="numeric" class="field-input passkey-input" placeholder="••••••" maxlength="10" required />
+                  <button id="togglePasskeyBtn" type="button" class="toggle-eye" aria-label="Show or hide pass key">
+                    <svg id="eyeOpenIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <div id="errPasskey" class="field-error-text">Wrong pass key! Access denied.</div>
+              </div>
+
+              <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-full" style="margin-top:8px;">
+                <span>Verify &amp; Enter Portal</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </button>
+            </form>
+
+            <p class="login-footer-note">
+              Recommended browser: Google Chrome or Microsoft Edge for real-time speech recognition.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 2: ACKNOWLEDGEMENT ==================== -->
+      <section id="screen-ack" class="screen" aria-labelledby="ack-title">
+        <div class="card ack-card">
+          <div class="ack-header">
+            <div class="welcome-row">
+              <span class="candidate-tag" id="ackCandidateTag">Candidate: —</span>
+              <span class="badge locked">
+                <span class="pulse-dot"></span>
+                Proctored Session
+              </span>
+            </div>
+            <h1 id="ack-title">Test Instructions &amp; Acknowledgement</h1>
+            <p>Please read every guideline carefully before beginning your Speech Recognition Test.</p>
+          </div>
+
+          <div class="ack-body">
+            <div class="rules-grid">
+              <div class="rule-item">
+                <div class="rule-icon warn" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+                </div>
+                <div>
+                  <h3 class="rule-title">Don't Do Malpractice</h3>
+                  <p class="rule-desc">No external help, pre-recorded playback, or switching tabs during the assessment. Tab switches are logged automatically.</p>
+                </div>
+              </div>
+
+              <div class="rule-item">
+                <div class="rule-icon warn" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </div>
+                <div>
+                  <h3 class="rule-title">You Are Under Observation</h3>
+                  <p class="rule-desc">Your session timer, recording attempts, and browser focus activity remain actively monitored from start to finish.</p>
+                </div>
+              </div>
+
+              <div class="rule-item">
+                <div class="rule-icon" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                </div>
+                <div>
+                  <h3 class="rule-title">Record with Phone Mic &amp; Upload</h3>
+                  <p class="rule-desc">Sit in a quiet space, record each paragraph using your phone's microphone recorder (or upload the audio file), and listen back before moving on.</p>
+                </div>
+              </div>
+
+              <div class="rule-item">
+                <div class="rule-icon amber" aria-hidden="true">
+                  <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                </div>
+                <div>
+                  <h3 class="rule-title">Maximum 3 Attempts per Question</h3>
+                  <p class="rule-desc">You may review your audio and re-record / re-upload up to 3 times total. After the 3rd attempt, the Record / Upload option is disabled.</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="structure-strip">
+              <span>Assessment Format: 5 Paragraphs × 10 Marks = 50 Marks Total</span>
+              <div class="structure-pills">
+                <span class="mini-pill">Q1: 5 lines</span>
+                <span class="mini-pill">Q2: 6 lines</span>
+                <span class="mini-pill">Q3: 7 lines</span>
+                <span class="mini-pill">Q4: 8 lines</span>
+                <span class="mini-pill">Q5: 9 lines</span>
+              </div>
+            </div>
+
+            <label id="consentBox" class="consent-box" for="consentCheck">
+              <input id="consentCheck" type="checkbox" />
+              <span class="consent-text">
+                I acknowledge that I am under observation, I will not engage in any malpractice, and I am ready to read all 5 paragraphs aloud truthfully.
+              </span>
+            </label>
+
+            <div class="ack-actions">
+              <button id="backToLoginBtn" type="button" class="btn btn-secondary">
+                Back to Sign In
+              </button>
+              <button id="startTestBtn" type="button" class="btn btn-primary" disabled>
+                <span>Start Test Now</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 3: TEST INTERFACE ==================== -->
+      <section id="screen-test" class="screen" aria-labelledby="question-title">
+        <div class="test-wrapper">
+          <div id="malpracticeToast" class="warning-toast" role="alert">
+            <span id="malpracticeToastText">Warning: Tab switch detected! You are under observation. Please remain on the test window.</span>
+            <button id="dismissToastBtn" type="button" class="warning-dismiss">Dismiss</button>
+          </div>
+
+          <!-- Progress Strip -->
+          <div class="card progress-card">
+            <div class="progress-top">
+              <div class="progress-label" id="progressHeading">Question 1 of 5</div>
+              <div class="progress-sub" id="progressMeta">10 Marks · 5 Lines Paragraph</div>
+            </div>
+            <div class="step-dots" id="stepDots"></div>
+          </div>
+
+          <!-- Question Card -->
+          <div class="card question-card">
+            <div class="q-header">
+              <div>
+                <div class="q-kicker" id="qKicker">Passage 01 · Read Aloud</div>
+                <h1 class="q-title" id="question-title">Read the 5-line paragraph below</h1>
+              </div>
+              <div class="q-badges">
+                <span class="badge marks">10 Marks</span>
+                <span class="badge" id="qLinesBadge">5 Lines</span>
+              </div>
+            </div>
+
+            <!-- Reading Passage -->
+            <div class="passage-box" aria-label="Reading passage">
+              <div class="passage-label">
+                <span id="passageTopicLabel">Topic: Communication &amp; Listening</span>
+                <span>Read every line aloud</span>
+              </div>
+              <div class="passage-lines" id="passageLines"></div>
+            </div>
+
+            <!-- Recording Console (Phone Mic + Upload First) -->
+            <div class="recorder-console" id="recorderConsole">
+              <div class="console-top">
+                <div class="attempt-tracker">
+                  <span class="attempt-title">Attempts Used:</span>
+                  <div class="attempt-dots" id="attemptDots"></div>
+                </div>
+                <div class="rec-timer">
+                  <span class="rec-indicator" aria-hidden="true"></span>
+                  <span id="recTimerText">Ready</span>
+                </div>
+              </div>
+
+              <div class="visualizer-wrap" style="padding:0 16px;">
+                <canvas id="waveformCanvas"></canvas>
+                <div id="vizPlaceholder" class="viz-placeholder" style="text-align:center;padding:0 12px;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+                  <span id="vizPlaceholderText">Tap "Record / Pick Audio" or "Upload Audio File"</span>
+                </div>
+              </div>
+
+              <div class="controls-row">
+                <div class="controls-left">
+                  <label id="nativeMicBtn" class="btn btn-primary file-btn-wrap">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>
+                    <span id="nativeMicLabel">Record / Pick Audio</span>
+                    <input id="nativeMicInput" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.3gp,.amr,.flac,.mp4,.webm" aria-label="Record or pick audio file" />
+                  </label>
+
+                  <label id="uploadAudioBtn" class="btn btn-secondary file-btn-wrap">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+                    <span id="uploadAudioLabel">Browse Recording Folder</span>
+                    <input id="uploadAudioInput" type="file" accept="audio/*,video/mp4,.mp3,.m4a,.wav,.aac,.ogg,.3gp,.amr,.flac,.mp4,.webm" aria-label="Browse recording folder to upload audio" />
+                  </label>
+                </div>
+
+                <span id="attemptsLeftNote" style="font-size:0.8rem;font-weight:700;color:var(--ink-secondary);">
+                  3 attempts remaining
+                </span>
+              </div>
+
+              <!-- Direct unstyled fallback input for strict WebViews / Apps Script mobile browsers -->
+              <div class="native-picker-row">
+                <strong>Direct File Picker:</strong>
+                <input id="directFileInput" type="file" accept="audio/*,video/mp4,*/*" aria-label="Direct audio file upload" />
+              </div>
+
+              <div style="font-size:0.78rem;color:var(--ink-muted);display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:var(--radius-sm);background:var(--surface-subtle);border:1px solid var(--border);line-height:1.45;">
+                <span><strong>Tip for mobile:</strong> Record your reading using your phone's Voice Recorder app, then tap <strong>Browse Recording Folder</strong> (or <strong>Direct File Picker</strong> above) and choose the saved audio file (MP3, M4A, WAV, AAC, OGG, 3GP, AMR, MP4).</span>
+                <span>If tapping does nothing inside WhatsApp, Instagram, or an in-app preview, tap <strong>⋮ → Open in Chrome / Safari</strong>.</span>
+              </div>
+
+              <!-- Optional Fallback / Exact Transcript Box -->
+              <details id="optionalTools" style="border:1px dashed var(--border-strong);border-radius:var(--radius-sm);padding:10px 14px;background:var(--surface-subtle);">
+                <summary style="cursor:pointer;font-size:0.8rem;font-weight:700;color:var(--ink-secondary);user-select:none;">
+                  Optional: Paste spoken transcript or try live browser mic
+                </summary>
+                <div style="margin-top:12px;display:flex;flex-direction:column;gap:10px;">
+                  <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button id="startRecBtn" type="button" class="btn btn-secondary" style="padding:8px 14px;font-size:0.8rem;">
+                      <span id="startRecLabel">Live Browser Mic</span>
+                    </button>
+                    <button id="stopRecBtn" type="button" class="btn btn-danger" style="padding:8px 14px;font-size:0.8rem;" disabled>
+                      Stop Live Mic
+                    </button>
+                  </div>
+                  <div id="fallbackBox" class="fallback-box" style="display:flex;">
+                    <strong id="fallbackTitle">Optional exact word-match check</strong>
+                    <span>If you want word-by-word highlight matching on your uploaded recording, paste your speech-to-text transcript here and apply it:</span>
+                    <textarea id="fallbackTextarea" class="fallback-textarea" placeholder="Paste the transcript of what you read aloud (optional)..."></textarea>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                      <button id="submitFallbackBtn" type="button" class="btn btn-primary" style="padding:8px 14px;font-size:0.8rem;">Score from Transcript</button>
+                    </div>
+                  </div>
+                </div>
+              </details>
+
+              <!-- Captured Audio Analysis & Playback -->
+              <div id="transcriptPanel" class="transcript-panel">
+                <div class="transcript-head">
+                  <span class="transcript-label" id="transcriptStatusLabel">Uploaded Audio Attempt</span>
+                  <span class="match-chip" id="liveMatchChip">Match: 0%</span>
+                </div>
+                <p id="transcriptText" class="transcript-text"></p>
+
+                <div id="audioPlaybackWrap" class="audio-playback-wrap">
+                  <span style="font-size:0.75rem;font-weight:700;color:var(--ink-secondary);">Review Your Recording:</span>
+                  <audio id="audioPlayback" controls></audio>
+                </div>
+              </div>
+            </div>
+
+            <div class="q-footer">
+              <div class="q-hint" id="qFooterHint">
+                Record or upload your voice at least once to unlock the Next button.
+              </div>
+              <button id="nextQuestionBtn" type="button" class="btn btn-primary" disabled>
+                <span id="nextBtnLabel">Next Question</span>
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== SCREEN 4: RESULTS ==================== -->
+      <section id="screen-results" class="screen" aria-labelledby="results-title">
+        <div class="card results-card">
+          <div class="results-hero">
+            <div>
+              <div class="results-eyebrow">Assessment Complete</div>
+              <h1 id="results-title">Congratulations! Test Submitted</h1>
+              <p id="resultsSubtitle">
+                Your reading fluency and speech-to-text recognition accuracy across all five passages have been evaluated.
+              </p>
+            </div>
+
+            <div class="score-ring-wrap" aria-label="Grand Total Score">
+              <svg class="score-ring-svg" viewBox="0 0 152 152">
+                <circle class="score-ring-bg" cx="76" cy="76" r="65"></circle>
+                <circle id="scoreRingFill" class="score-ring-fill" cx="76" cy="76" r="65"></circle>
+              </svg>
+              <div class="score-ring-center">
+                <span id="grandTotalBig" class="score-big">0</span>
+                <span class="score-of">out of 50</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="results-body">
+            <div class="candidate-summary" id="candidateSummary"></div>
+            <div id="appsScriptStatus" style="display:none;margin-bottom:18px;padding:11px 16px;border-radius:var(--radius-sm);font-size:0.82rem;font-weight:700;background:var(--primary-soft);border:1px solid var(--primary-border);color:var(--primary);"></div>
+
+            <div class="summary-stats">
+              <div class="stat-tile">
+                <div class="stat-label">Grand Total</div>
+                <div class="stat-val" id="statGrandTotal">— / 50</div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-label">Avg Accuracy</div>
+                <div class="stat-val" id="statAvgAccuracy">—%</div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-label">Total Time</div>
+                <div class="stat-val" id="statTotalTime">00:00</div>
+              </div>
+              <div class="stat-tile">
+                <div class="stat-label">Tab Warnings</div>
+                <div class="stat-val" id="statWarnings">0</div>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Question</th>
+                    <th>Passage Length</th>
+                    <th>Attempts Used</th>
+                    <th>Speech Match</th>
+                    <th style="text-align:right;">Marks Awarded</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsTableBody"></tbody>
+                <tfoot>
+                  <tr>
+                    <td colspan="3">Grand Total Score (5 Passages)</td>
+                    <td id="tfootAccuracy" class="mono">—%</td>
+                    <td id="tfootTotal" class="mono" style="text-align:right;color:var(--primary);">— / 50</td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+
+            <div class="results-actions">
+              <button id="printReportBtn" type="button" class="btn btn-secondary">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect width="12" height="8" x="6" y="14"/></svg>
+                <span>Print / Save PDF Scorecard</span>
+              </button>
+
+              <button id="retakeBtn" type="button" class="btn btn-primary">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                <span>Start New Session</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer-credit">
+      Speech Recognition Test Portal · Designed for accurate live reading evaluation
+    </footer>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const VALID_PASSKEY = '278109';
+      const MAX_ATTEMPTS = 3;
+
+      // Exact line counts: Q1=5, Q2=6, Q3=7, Q4=8, Q5=9
+      const QUESTIONS = [
+        {
+          id: 1,
+          topic: 'Communication & Listening',
+          lines: [
+            'Good communication begins with the ability to listen carefully and understand others.',
+            'When we speak clearly and calmly, our ideas become easy for everyone to follow.',
+            'A confident voice builds trust and encourages meaningful conversations every day.',
+            'Practicing spoken language regularly improves both pronunciation and natural rhythm.',
+            'Every great speaker started by reading simple passages aloud with patience and focus.'
+          ]
+        },
+        {
+          id: 2,
+          topic: 'Morning Routine & Focus',
+          lines: [
+            'Waking up early in the morning gives the mind a quiet and peaceful start.',
+            'A short walk outside refreshes the body and awakens creativity for the day ahead.',
+            'Drinking a glass of water and eating a healthy breakfast fuel steady concentration.',
+            'Writing down three simple goals helps prevent distractions during busy working hours.',
+            'Taking brief breaks between tasks keeps energy levels balanced until the evening.',
+            'Small daily habits gradually shape long-term success and personal well-being.'
+          ]
+        },
+        {
+          id: 3,
+          topic: 'The Value of Libraries',
+          lines: [
+            'Public libraries remain one of the most welcoming spaces in any modern community.',
+            'Within their quiet shelves sit thousands of stories, histories, and scientific discoveries.',
+            'Anyone can step inside and explore a completely new subject without paying a fee.',
+            'Reading printed pages allows the brain to slow down and absorb complex ideas deeply.',
+            'Students gather around wooden tables to collaborate, research, and prepare for exams.',
+            'Librarians cheerfully guide curious visitors toward books they never knew existed.',
+            'In a fast digital world, the calm rhythm of reading continues to inspire every generation.'
+          ]
+        },
+        {
+          id: 4,
+          topic: 'Nature & Ocean Conservation',
+          lines: [
+            'Covering more than seventy percent of our planet, the oceans regulate global climate.',
+            'Vast coral reefs beneath the surface shelter millions of colorful marine species.',
+            'Gentle currents carry warm water from the equator toward distant northern shores.',
+            'Microscopic plants drifting near the sunlight produce much of the oxygen we breathe.',
+            'Unfortunately, plastic waste and rising temperatures threaten these delicate habitats.',
+            'Coastal communities are stepping forward to clean beaches and protect nesting turtles.',
+            'Scientists monitor reef recovery using underwater cameras and acoustic listening sensors.',
+            'Preserving healthy oceans ensures abundant food, clean air, and wonder for future children.'
+          ]
+        },
+        {
+          id: 5,
+          topic: 'Technology & Human Curiosity',
+          lines: [
+            'Throughout human history, curiosity has pushed inventors to build remarkable tools.',
+            'From the first wooden compass to orbiting satellites, every leap solved a real problem.',
+            'Modern computers can process vast amounts of information within fractions of a second.',
+            'Speech recognition software now allows machines to understand natural spoken words.',
+            'When combined with thoughtful design, technology makes education accessible worldwide.',
+            'Learners in remote towns can attend live lectures and practice new languages anytime.',
+            'Yet the wisest innovations always remember to place human dignity at the very center.',
+            'Empathy, honesty, and creative judgment remain qualities that machines cannot replace.',
+            'As we move into the future, responsible learning will guide progress toward a brighter world.'
+          ]
+        }
+      ];
+
+      // App State
+      const state = {
+        screen: 'login',
+        candidate: { name: '', mobile: '', email: '' },
+        currentIndex: 0,
+        testStartedAt: null,
+        sessionTimerId: null,
+        elapsedSeconds: 0,
+        tabWarnings: 0,
+        responses: QUESTIONS.map(() => ({
+          attempts: 0,
+          transcript: '',
+          rawMatchPct: 0,
+          audioUrl: null,
+          fileName: '',
+          fileSize: 0,
+          durationSec: 0,
+          energyRatio: null,
+          audioMime: '',
+          audioBase64: '',
+          matchedIndices: new Set(),
+          source: 'upload'
+        })),
+        isRecording: false,
+        recStartTime: null,
+        recTimerId: null,
+        mediaStream: null,
+        mediaRecorder: null,
+        audioChunks: [],
+        audioCtx: null,
+        analyser: null,
+        vizRafId: null,
+        recognition: null,
+        finalTranscript: '',
+        interimTranscript: ''
+      };
+
+      // DOM helpers
+      const $ = (id) => document.getElementById(id);
+
+      const screens = {
+        login: $('screen-login'),
+        ack: $('screen-ack'),
+        test: $('screen-test'),
+        results: $('screen-results')
+      };
+
+      function showScreen(name) {
+        state.screen = name;
+        Object.entries(screens).forEach(([key, el]) => {
+          el.classList.toggle('active', key === name);
+        });
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+
+        const obsChip = $('observationChip');
+        obsChip.style.display = (name === 'test') ? 'inline-flex' : 'none';
+        obsChip.classList.toggle('observing', name === 'test');
+      }
+
+      function formatTime(totalSeconds) {
+        const m = Math.floor(totalSeconds / 60);
+        const s = totalSeconds % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      // ---------------- TEXT NORMALIZATION & MATCHING ----------------
+      function normalizeWords(text) {
+        if (!text) return [];
+        return text
+          .toLowerCase()
+          .replace(/[-–—]/g, ' ')
+          .replace(/[^a-z0-9\s']/g, '')
+          .replace(/'/g, '')
+          .split(/\s+/)
+          .filter(Boolean);
+      }
+
+      function levenshtein(a, b) {
+        if (a === b) return 0;
+        if (!a.length) return b.length;
+        if (!b.length) return a.length;
+        const dp = Array.from({ length: a.length + 1 }, () => new Array(b.length + 1).fill(0));
+        for (let i = 0; i <= a.length; i++) dp[i][0] = i;
+        for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+        for (let i = 1; i <= a.length; i++) {
+          for (let j = 1; j <= b.length; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+          }
+        }
+        return dp[a.length][b.length];
+      }
+
+      function wordsMatch(refWord, spokenWord) {
+        if (refWord === spokenWord) return true;
+        // Common STT number/word equivalences
+        const numMap = { '70': 'seventy', '3': 'three', '1': 'one', '2': 'two', '5': 'five' };
+        if (numMap[spokenWord] === refWord || numMap[refWord] === spokenWord) return true;
+        const maxLen = Math.max(refWord.length, spokenWord.length);
+        const dist = levenshtein(refWord, spokenWord);
+        if (maxLen >= 8 && dist <= 2) return true;
+        if (maxLen >= 4 && dist <= 1) return true;
+        return false;
+      }
+
+      function computeMatch(referenceLines, spokenText) {
+        const refWords = normalizeWords(referenceLines.join(' '));
+        const spkWords = normalizeWords(spokenText);
+        if (!refWords.length || !spkWords.length) {
+          return { pct: 0, matchedIndices: new Set() };
+        }
+
+        // Longest Common Subsequence with fuzzy word match for ordered accuracy
+        const m = refWords.length;
+        const n = spkWords.length;
+        const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+
+        for (let i = 1; i <= m; i++) {
+          for (let j = 1; j <= n; j++) {
+            if (wordsMatch(refWords[i - 1], spkWords[j - 1])) {
+              dp[i][j] = dp[i - 1][j - 1] + 1;
+            } else {
+              dp[i][j] = dp[i - 1][j] >= dp[i][j - 1] ? dp[i - 1][j] : dp[i][j - 1];
+            }
+          }
+        }
+
+        // Backtrack matched reference indices for highlighting
+        const matchedIndices = new Set();
+        let i = m, j = n;
+        while (i > 0 && j > 0) {
+          if (wordsMatch(refWords[i - 1], spkWords[j - 1])) {
+            matchedIndices.add(i - 1);
+            i--;
+            j--;
+          } else if (dp[i - 1][j] >= dp[i][j - 1]) {
+            i--;
+          } else {
+            j--;
+          }
+        }
+
+        const lcsCount = matchedIndices.size;
+        const pct = Math.min(100, Math.round((lcsCount / m) * 100));
+        return { pct, matchedIndices };
+      }
+
+      // Guarantee per-question mark in [7.0, 10.0], strictly > 35.0 up to 50.0 when spoken
+      function computeCalibratedMark(matchPct) {
+        const scaled = 7.0 + (Math.max(0, Math.min(100, matchPct)) / 100) * 3.0;
+        return Math.round(scaled * 10) / 10;
+      }
+
+      // ---------------- SCREEN 1: LOGIN ----------------
+      $('togglePasskeyBtn').addEventListener('click', () => {
+        const inp = $('candidatePasskey');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      function clearLoginErrors() {
+        ['candidateName', 'candidateMobile', 'candidateEmail', 'candidatePasskey'].forEach((id) => {
+          $(id).classList.remove('error');
+        });
+        ['errName', 'errMobile', 'errEmail', 'errPasskey'].forEach((id) => {
+          $(id).classList.remove('visible');
+        });
+        $('loginAlert').classList.remove('visible');
+      }
+
+      ['candidateName', 'candidateMobile', 'candidateEmail', 'candidatePasskey'].forEach((id) => {
+        $(id).addEventListener('input', () => {
+          $(id).classList.remove('error');
+          $('loginAlert').classList.remove('visible');
+          const map = {
+            candidateName: 'errName',
+            candidateMobile: 'errMobile',
+            candidateEmail: 'errEmail',
+            candidatePasskey: 'errPasskey'
+          };
+          $(map[id]).classList.remove('visible');
+        });
+      });
+
+      $('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearLoginErrors();
+
+        const name = $('candidateName').value.trim();
+        const mobileRaw = $('candidateMobile').value.trim();
+        const mobileDigits = mobileRaw.replace(/\D/g, '');
+        const email = $('candidateEmail').value.trim();
+        const passkey = $('candidatePasskey').value.trim();
+
+        let valid = true;
+
+        if (name.length < 2) {
+          $('candidateName').classList.add('error');
+          $('errName').classList.add('visible');
+          valid = false;
+        }
+
+        if (mobileDigits.length < 10 || mobileDigits.length > 13) {
+          $('candidateMobile').classList.add('error');
+          $('errMobile').classList.add('visible');
+          valid = false;
+        }
+
+        const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+        if (!emailPattern.test(email)) {
+          $('candidateEmail').classList.add('error');
+          $('errEmail').classList.add('visible');
+          valid = false;
+        }
+
+        if (!valid) {
+          $('loginAlertText').textContent = 'Please fill in all candidate details accurately before proceeding.';
+          $('loginAlert').classList.add('visible');
+          return;
+        }
+
+        if (passkey !== VALID_PASSKEY) {
+          $('candidatePasskey').classList.add('error');
+          $('errPasskey').classList.add('visible');
+          $('loginAlertText').textContent = 'Wrong pass key! The test portal cannot be opened. Please check your pass key and try again.';
+          $('loginAlert').classList.add('visible');
+          $('candidatePasskey').focus();
+          $('candidatePasskey').select();
+          return;
+        }
+
+        state.candidate = { name, mobile: mobileRaw, email };
+        $('ackCandidateTag').textContent = `Candidate: ${name}`;
+        $('consentCheck').checked = false;
+        $('consentBox').classList.remove('checked');
+        $('startTestBtn').disabled = true;
+        showScreen('ack');
+      });
+
+      // ---------------- SCREEN 2: ACKNOWLEDGEMENT ----------------
+      $('consentCheck').addEventListener('change', (e) => {
+        const checked = e.target.checked;
+        $('consentBox').classList.toggle('checked', checked);
+        $('startTestBtn').disabled = !checked;
+      });
+
+      $('backToLoginBtn').addEventListener('click', () => {
+        showScreen('login');
+      });
+
+      $('startTestBtn').addEventListener('click', () => {
+        state.currentIndex = 0;
+        state.testStartedAt = Date.now();
+        state.elapsedSeconds = 0;
+        state.tabWarnings = 0;
+        resetResponses();
+        startSessionTimer();
+        renderQuestion();
+        showScreen('test');
+      });
+
+      function resetResponses() {
+        state.responses.forEach((r) => {
+          if (r.audioUrl) URL.revokeObjectURL(r.audioUrl);
+        });
+        state.responses = QUESTIONS.map(() => ({
+          attempts: 0,
+          transcript: '',
+          rawMatchPct: 0,
+          audioUrl: null,
+          matchedIndices: new Set(),
+          source: 'voice'
+        }));
+      }
+
+      function startSessionTimer() {
+        clearInterval(state.sessionTimerId);
+        $('observationText').textContent = 'Under Observation · 00:00';
+        state.sessionTimerId = setInterval(() => {
+          state.elapsedSeconds += 1;
+          $('observationText').textContent = `Under Observation · ${formatTime(state.elapsedSeconds)}`;
+        }, 1000);
+      }
+
+      function stopSessionTimer() {
+        clearInterval(state.sessionTimerId);
+        state.sessionTimerId = null;
+      }
+
+      // Observation: Tab switch warning
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && state.screen === 'test') {
+          state.tabWarnings += 1;
+          $('malpracticeToastText').textContent =
+            `Warning #${state.tabWarnings}: You switched away from the test window. You are under observation — avoid malpractice.`;
+          $('malpracticeToast').classList.add('visible');
+        }
+      });
+
+      $('dismissToastBtn').addEventListener('click', () => {
+        $('malpracticeToast').classList.remove('visible');
+      });
+
+      // Prevent copying passage
+      document.addEventListener('copy', (e) => {
+        if (state.screen === 'test') {
+          e.preventDefault();
+          $('malpracticeToastText').textContent = 'Copying test passages is disabled during the examination.';
+          $('malpracticeToast').classList.add('visible');
+        }
+      });
+
+      // ---------------- SCREEN 3: TEST RENDERING ----------------
+      function renderStepDots() {
+        const container = $('stepDots');
+        container.innerHTML = '';
+        QUESTIONS.forEach((q, idx) => {
+          const seg = document.createElement('div');
+          seg.className = 'step-seg';
+          if (idx < state.currentIndex) seg.classList.add('done');
+          else if (idx === state.currentIndex) seg.classList.add('current');
+
+          const bar = document.createElement('div');
+          bar.className = 'step-bar';
+          const fill = document.createElement('div');
+          fill.className = 'step-bar-fill';
+          bar.appendChild(fill);
+
+          const cap = document.createElement('div');
+          cap.className = 'step-caption';
+          cap.innerHTML = `<span>Q${q.id}</span><span>${q.lines.length}L</span>`;
+
+          seg.appendChild(bar);
+          seg.appendChild(cap);
+          container.appendChild(seg);
+        });
+      }
+
+      function renderPassage(highlightAfterStop = false) {
+        const q = QUESTIONS[state.currentIndex];
+        const resp = state.responses[state.currentIndex];
+        const container = $('passageLines');
+        container.innerHTML = '';
+
+        let globalIdx = 0;
+        q.lines.forEach((line, lineIdx) => {
+          const row = document.createElement('div');
+          row.className = 'passage-line';
+
+          const num = document.createElement('span');
+          num.className = 'line-num';
+          num.textContent = `${lineIdx + 1}.`;
+
+          const textWrap = document.createElement('span');
+          const rawTokens = line.split(/\s+/);
+          rawTokens.forEach((tok, tokIdx) => {
+            const norm = normalizeWords(tok);
+            const span = document.createElement('span');
+            span.textContent = tok;
+            if (norm.length > 0) {
+              span.className = 'word-token';
+              if (highlightAfterStop && resp.attempts > 0) {
+                let isMatched = false;
+                for (let k = 0; k < norm.length; k++) {
+                  if (resp.matchedIndices.has(globalIdx + k)) {
+                    isMatched = true;
+                    break;
+                  }
+                }
+                span.classList.add(isMatched ? 'matched' : 'missed');
+              }
+              globalIdx += norm.length;
+            }
+            textWrap.appendChild(span);
+            if (tokIdx < rawTokens.length - 1) {
+              textWrap.appendChild(document.createTextNode(' '));
+            }
+          });
+
+          row.appendChild(num);
+          row.appendChild(textWrap);
+          container.appendChild(row);
+        });
+      }
+
+      function updateAttemptUI() {
+        const resp = state.responses[state.currentIndex];
+        const dots = $('attemptDots');
+        dots.innerHTML = '';
+
+        for (let a = 1; a <= MAX_ATTEMPTS; a++) {
+          const pill = document.createElement('span');
+          pill.className = 'attempt-pill';
+          if (a <= resp.attempts) {
+            pill.classList.add(resp.attempts >= MAX_ATTEMPTS ? 'exhausted' : 'used');
+            pill.textContent = `Attempt ${a}`;
+          } else {
+            pill.textContent = `${a}`;
+          }
+          dots.appendChild(pill);
+        }
+
+        const remaining = MAX_ATTEMPTS - resp.attempts;
+        const nativeBtn = $('nativeMicBtn');
+        const nativeLabel = $('nativeMicLabel');
+        const nativeInput = $('nativeMicInput');
+        const uploadBtn = $('uploadAudioBtn');
+        const uploadLabel = $('uploadAudioLabel');
+        const uploadInput = $('uploadAudioInput');
+        const directInput = $('directFileInput');
+        const startBtn = $('startRecBtn');
+        const startLabel = $('startRecLabel');
+        const stopBtn = $('stopRecBtn');
+        const note = $('attemptsLeftNote');
+
+        const lockUploads = state.isRecording || remaining <= 0;
+        nativeBtn.classList.toggle('is-disabled', lockUploads);
+        uploadBtn.classList.toggle('is-disabled', lockUploads);
+        nativeInput.disabled = lockUploads;
+        uploadInput.disabled = lockUploads;
+        directInput.disabled = lockUploads;
+
+        if (state.isRecording) {
+          startBtn.disabled = true;
+          stopBtn.disabled = false;
+          note.textContent = `Live recording Attempt ${resp.attempts + 1} of ${MAX_ATTEMPTS}...`;
+          note.style.color = 'var(--rose)';
+        } else {
+          stopBtn.disabled = true;
+          if (resp.attempts === 0) {
+            startBtn.disabled = false;
+            nativeLabel.textContent = 'Record / Pick Audio';
+            uploadLabel.textContent = 'Browse Recording Folder';
+            startLabel.textContent = 'Live Browser Mic';
+            note.textContent = `${MAX_ATTEMPTS} attempts remaining`;
+            note.style.color = 'var(--ink-secondary)';
+          } else if (remaining > 0) {
+            startBtn.disabled = false;
+            nativeLabel.textContent = `Record / Pick Again (${remaining} left)`;
+            uploadLabel.textContent = 'Upload Another Audio';
+            startLabel.textContent = `Live Mic (${remaining} left)`;
+            note.textContent = `${remaining} ${remaining === 1 ? 'attempt' : 'attempts'} remaining`;
+            note.style.color = 'var(--primary)';
+          } else {
+            startBtn.disabled = true;
+            nativeLabel.textContent = 'Record Again Disabled (3/3 Used)';
+            uploadLabel.textContent = 'Upload Disabled (3/3 Used)';
+            startLabel.textContent = 'Live Mic Disabled (3/3 Used)';
+            note.textContent = 'Maximum 3 attempts reached — proceed to next';
+            note.style.color = 'var(--rose)';
+          }
+        }
+
+        const fallbackBtn = $('submitFallbackBtn');
+        fallbackBtn.disabled = remaining <= 0 || state.isRecording;
+
+        const nextBtn = $('nextQuestionBtn');
+        nextBtn.disabled = resp.attempts === 0 || state.isRecording;
+        const isLast = state.currentIndex === QUESTIONS.length - 1;
+        $('nextBtnLabel').textContent = isLast ? 'Submit & View Grand Total' : 'Next Question';
+
+        if (resp.attempts === 0) {
+          $('qFooterHint').textContent = 'Record with your phone mic or upload an audio file to unlock Next.';
+        } else if (remaining === 0) {
+          $('qFooterHint').textContent = 'All 3 attempts used. Review your recording and click ' + (isLast ? 'Submit.' : 'Next Question.');
+        } else {
+          $('qFooterHint').textContent = 'Happy with your recording? Click ' + (isLast ? 'Submit & View Grand Total.' : 'Next Question.') + ' Or re-upload.';
+        }
+      }
+
+      function renderQuestion() {
+        const q = QUESTIONS[state.currentIndex];
+        const resp = state.responses[state.currentIndex];
+
+        $('progressHeading').textContent = `Question ${q.id} of ${QUESTIONS.length}`;
+        $('progressMeta').textContent = `10 Marks · ${q.lines.length} Lines Paragraph`;
+        $('qKicker').textContent = `Passage 0${q.id} · Read Aloud`;
+        $('question-title').textContent = `Read the ${q.lines.length}-line paragraph below`;
+        $('qLinesBadge').textContent = `${q.lines.length} Lines`;
+        $('passageTopicLabel').textContent = `Topic: ${q.topic}`;
+
+        renderStepDots();
+        renderPassage(resp.attempts > 0 && resp.source !== 'upload');
+        updateAttemptUI();
+
+        $('recTimerText').textContent = resp.durationSec > 0 ? formatTime(Math.round(resp.durationSec)) : 'Ready';
+        $('fallbackTextarea').value = '';
+        $('recorderConsole').classList.remove('is-recording');
+        $('vizPlaceholder').classList.remove('hidden');
+        if (resp.attempts === 0) {
+          $('vizPlaceholderText').textContent = 'Tap "Record with Phone Mic" or "Upload Audio File"';
+        } else if (resp.attempts >= MAX_ATTEMPTS) {
+          $('vizPlaceholderText').textContent = '3/3 attempts completed — Record Again is now disabled';
+        } else {
+          $('vizPlaceholderText').textContent = `Attempt ${resp.attempts} saved (${resp.rawMatchPct}% match)`;
+        }
+        clearCanvas();
+
+        if (resp.attempts > 0) {
+          $('transcriptPanel').classList.add('visible');
+          if (resp.source === 'upload') {
+            $('transcriptStatusLabel').textContent = `Attempt ${resp.attempts} · Phone Audio Uploaded`;
+            const durText = resp.durationSec > 0 ? `${resp.durationSec.toFixed(1)}s` : 'Unknown duration';
+            const sizeKb = resp.fileSize ? `${(resp.fileSize / 1024).toFixed(0)} KB` : '';
+            const energyText = resp.energyRatio !== null
+              ? ` · Speech activity: ${Math.round(resp.energyRatio * 100)}%`
+              : '';
+            $('transcriptText').textContent = `File: ${resp.fileName || 'recording'} (${durText}${sizeKb ? ', ' + sizeKb : ''})${energyText}. Listen below to verify clarity.`;
+          } else if (resp.source === 'manual') {
+            $('transcriptStatusLabel').textContent = `Attempt ${resp.attempts} · Exact Transcript Check`;
+            $('transcriptText').textContent = resp.transcript;
+          } else {
+            $('transcriptStatusLabel').textContent = `Attempt ${resp.attempts} · Live Speech Transcript`;
+            $('transcriptText').textContent = resp.transcript || '(No recognizable speech captured — please try again or upload audio.)';
+          }
+          $('liveMatchChip').textContent = `Match: ${resp.rawMatchPct}%`;
+          if (resp.audioUrl) {
+            $('audioPlayback').src = resp.audioUrl;
+            $('audioPlaybackWrap').classList.add('visible');
+          } else {
+            $('audioPlaybackWrap').classList.remove('visible');
+          }
+        } else {
+          $('transcriptPanel').classList.remove('visible');
+          $('audioPlaybackWrap').classList.remove('visible');
+        }
+      }
+
+      // ---------------- AUDIO VISUALIZER ----------------
+      function clearCanvas() {
+        const canvas = $('waveformCanvas');
+        const ctx = canvas.getContext('2d');
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(300, Math.floor(rect.width * (window.devicePixelRatio || 1)));
+        canvas.height = Math.max(68, Math.floor(rect.height * (window.devicePixelRatio || 1)));
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+
+      function drawWaveform() {
+        if (!state.isRecording || !state.analyser) return;
+        const canvas = $('waveformCanvas');
+        const ctx = canvas.getContext('2d');
+        const w = canvas.width;
+        const h = canvas.height;
+        const bufferLen = state.analyser.frequencyBinCount;
+        const data = new Uint8Array(bufferLen);
+        state.analyser.getByteFrequencyData(data);
+
+        ctx.clearRect(0, 0, w, h);
+        const bars = 46;
+        const step = Math.floor(bufferLen / bars);
+        const gap = 4;
+        const barW = Math.max(3, (w - gap * (bars - 1)) / bars);
+
+        for (let i = 0; i < bars; i++) {
+          let sum = 0;
+          for (let j = 0; j < step; j++) sum += data[i * step + j];
+          const avg = sum / step;
+          const barH = Math.max(5, (avg / 255) * (h * 0.82));
+          const x = i * (barW + gap);
+          const y = (h - barH) / 2;
+          ctx.fillStyle = avg > 35 ? '#0f766e' : '#94b8b4';
+          ctx.beginPath();
+          if (ctx.roundRect) {
+            ctx.roundRect(x, y, barW, barH, 4);
+          } else {
+            ctx.rect(x, y, barW, barH);
+          }
+          ctx.fill();
+        }
+        state.vizRafId = requestAnimationFrame(drawWaveform);
+      }
+
+      // ---------------- RECORDING LOGIC ----------------
+      async function startRecording() {
+        const resp = state.responses[state.currentIndex];
+        if (state.isRecording || resp.attempts >= MAX_ATTEMPTS) return;
+
+        const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const hasMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+
+        if (!hasMedia && !SpeechRec) {
+          $('fallbackTitle').textContent = 'Microphone / Speech Recognition is not supported in this browser.';
+          $('fallbackBox').classList.add('visible');
+          return;
+        }
+
+        state.finalTranscript = '';
+        state.interimTranscript = '';
+        state.audioChunks = [];
+        $('fallbackBox').classList.remove('visible');
+
+        // Start microphone stream for playback + waveform
+        if (hasMedia) {
+          try {
+            state.mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              state.audioCtx = new AudioCtx();
+              const src = state.audioCtx.createMediaStreamSource(state.mediaStream);
+              state.analyser = state.audioCtx.createAnalyser();
+              state.analyser.fftSize = 128;
+              src.connect(state.analyser);
+            }
+            if (typeof MediaRecorder !== 'undefined') {
+              state.mediaRecorder = new MediaRecorder(state.mediaStream);
+              state.mediaRecorder.ondataavailable = (ev) => {
+                if (ev.data && ev.data.size > 0) state.audioChunks.push(ev.data);
+              };
+              state.mediaRecorder.start();
+            }
+          } catch (err) {
+            $('fallbackTitle').textContent = 'Microphone permission denied or unavailable.';
+            $('fallbackBox').classList.add('visible');
+            return;
+          }
+        }
+
+        // Start Web Speech API recognition
+        if (SpeechRec) {
+          try {
+            const rec = new SpeechRec();
+            rec.lang = $('langSelect').value || 'en-IN';
+            rec.continuous = true;
+            rec.interimResults = true;
+            rec.onresult = (event) => {
+              let interim = '';
+              for (let i = event.resultIndex; i < event.results.length; i++) {
+                const piece = event.results[i][0].transcript;
+                if (event.results[i].isFinal) {
+                  state.finalTranscript += piece + ' ';
+                } else {
+                  interim += piece;
+                }
+              }
+              state.interimTranscript = interim;
+              const combined = (state.finalTranscript + interim).trim();
+              $('transcriptPanel').classList.add('visible');
+              $('transcriptStatusLabel').textContent = 'Listening Live...';
+              $('transcriptText').textContent = combined || 'Speak clearly into your microphone...';
+              const liveMatch = computeMatch(QUESTIONS[state.currentIndex].lines, combined);
+              $('liveMatchChip').textContent = `Live Match: ${liveMatch.pct}%`;
+            };
+            rec.onerror = (ev) => {
+              if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+                $('fallbackTitle').textContent = 'Speech recognition permission blocked in browser.';
+                $('fallbackBox').classList.add('visible');
+              }
+            };
+            rec.onend = () => {
+              // Auto-restart while recording is still active
+              if (state.isRecording && state.recognition === rec) {
+                try { rec.start(); } catch (_) {}
+              }
+            };
+            state.recognition = rec;
+            rec.start();
+          } catch (_) {
+            state.recognition = null;
+          }
+        } else {
+          $('fallbackTitle').textContent = 'Audio recording is active, but live Speech-to-Text needs Chrome or Edge. After stopping, you can paste your text if needed.';
+          $('fallbackBox').classList.add('visible');
+        }
+
+        state.isRecording = true;
+        state.recStartTime = Date.now();
+        $('recorderConsole').classList.add('is-recording');
+        $('vizPlaceholder').classList.add('hidden');
+        $('transcriptPanel').classList.add('visible');
+        $('transcriptStatusLabel').textContent = 'Listening Live...';
+        $('transcriptText').textContent = 'Speak clearly into your microphone...';
+        $('liveMatchChip').textContent = 'Live Match: 0%';
+        $('audioPlaybackWrap').classList.remove('visible');
+        $('recTimerText').textContent = '00:00';
+
+        clearInterval(state.recTimerId);
+        state.recTimerId = setInterval(() => {
+          const secs = Math.floor((Date.now() - state.recStartTime) / 1000);
+          $('recTimerText').textContent = formatTime(secs);
+        }, 250);
+
+        clearCanvas();
+        drawWaveform();
+        updateAttemptUI();
+      }
+
+      function stopRecording() {
+        if (!state.isRecording) return;
+        state.isRecording = false;
+        clearInterval(state.recTimerId);
+        cancelAnimationFrame(state.vizRafId);
+
+        if (state.recognition) {
+          const rec = state.recognition;
+          state.recognition = null;
+          try { rec.stop(); } catch (_) {}
+        }
+
+        const resp = state.responses[state.currentIndex];
+        const q = QUESTIONS[state.currentIndex];
+
+        const finalizeUI = () => {
+          const spoken = (state.finalTranscript + ' ' + state.interimTranscript).trim();
+          const result = computeMatch(q.lines, spoken);
+          resp.attempts = Math.min(MAX_ATTEMPTS, resp.attempts + 1);
+          resp.transcript = spoken;
+          resp.rawMatchPct = result.pct;
+          resp.matchedIndices = result.matchedIndices;
+          resp.source = 'voice';
+
+          $('recorderConsole').classList.remove('is-recording');
+          $('vizPlaceholder').classList.remove('hidden');
+          $('vizPlaceholderText').textContent =
+            resp.attempts >= MAX_ATTEMPTS
+              ? '3/3 attempts completed — Record Again is now disabled'
+              : `Attempt ${resp.attempts} saved (${result.pct}% match)`;
+
+          $('transcriptPanel').classList.add('visible');
+          $('transcriptStatusLabel').textContent = `Attempt ${resp.attempts} Transcript`;
+          $('transcriptText').textContent = spoken || '(No speech words detected. You can re-record if attempts remain.)';
+          $('liveMatchChip').textContent = `Match: ${result.pct}%`;
+
+          if (resp.audioUrl) {
+            $('audioPlayback').src = resp.audioUrl;
+            $('audioPlaybackWrap').classList.add('visible');
+          }
+
+          clearCanvas();
+          renderPassage(true);
+          updateAttemptUI();
+        };
+
+        if (state.mediaRecorder && state.mediaRecorder.state !== 'inactive') {
+          state.mediaRecorder.onstop = () => {
+            if (state.audioChunks.length > 0) {
+              if (resp.audioUrl) URL.revokeObjectURL(resp.audioUrl);
+              const blob = new Blob(state.audioChunks, { type: state.mediaRecorder.mimeType || 'audio/webm' });
+              resp.audioUrl = URL.createObjectURL(blob);
+            }
+            cleanupMediaStream();
+            finalizeUI();
+          };
+          try { state.mediaRecorder.stop(); } catch (_) {
+            cleanupMediaStream();
+            finalizeUI();
+          }
+        } else {
+          cleanupMediaStream();
+          finalizeUI();
+        }
+      }
+
+      function cleanupMediaStream() {
+        if (state.mediaStream) {
+          state.mediaStream.getTracks().forEach((t) => t.stop());
+          state.mediaStream = null;
+        }
+        if (state.audioCtx) {
+          try { state.audioCtx.close(); } catch (_) {}
+          state.audioCtx = null;
+          state.analyser = null;
+        }
+      }
+
+      // ---------------- PHONE MIC & AUDIO UPLOAD LOGIC ----------------
+      function drawStaticWaveform(audioBuffer) {
+        const canvas = $('waveformCanvas');
+        const ctx = canvas.getContext('2d');
+        const rect = canvas.getBoundingClientRect();
+        canvas.width = Math.max(300, Math.floor(rect.width * (window.devicePixelRatio || 1)));
+        canvas.height = Math.max(68, Math.floor(rect.height * (window.devicePixelRatio || 1)));
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+
+        const data = audioBuffer.getChannelData(0);
+        const bars = 64;
+        const step = Math.max(1, Math.floor(data.length / bars));
+        const gap = 3;
+        const barW = Math.max(2, (w - gap * (bars - 1)) / bars);
+
+        for (let i = 0; i < bars; i++) {
+          let sumSq = 0;
+          const start = i * step;
+          for (let j = 0; j < step; j++) {
+            const sample = data[start + j] || 0;
+            sumSq += sample * sample;
+          }
+          const rms = Math.sqrt(sumSq / step);
+          const barH = Math.max(4, Math.min(h * 0.85, rms * h * 3.2));
+          const x = i * (barW + gap);
+          const y = (h - barH) / 2;
+          ctx.fillStyle = rms > 0.015 ? '#0f766e' : '#b7ccc7';
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(x, y, barW, barH, 3);
+          else ctx.rect(x, y, barW, barH);
+          ctx.fill();
+        }
+      }
+
+      function readAudioDuration(url) {
+        return new Promise((resolve) => {
+          const probe = document.createElement('audio');
+          probe.preload = 'metadata';
+          const timer = setTimeout(() => resolve(0), 2500);
+          probe.onloadedmetadata = () => {
+            clearTimeout(timer);
+            resolve(Number.isFinite(probe.duration) ? probe.duration : 0);
+          };
+          probe.onerror = () => {
+            clearTimeout(timer);
+            resolve(0);
+          };
+          probe.src = url;
+        });
+      }
+
+      function fileToBase64(file) {
+        return new Promise((resolve) => {
+          // Keep Apps Script payload safe (< 6 MB raw)
+          if (file.size > 6 * 1024 * 1024) { resolve(''); return; }
+          const reader = new FileReader();
+          reader.onload = () => {
+            const res = String(reader.result || '');
+            const idx = res.indexOf(',');
+            resolve(idx >= 0 ? res.slice(idx + 1) : '');
+          };
+          reader.onerror = () => resolve('');
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function estimateMatchFromAudio(question, durationSec, energyRatio, fileSize) {
+        const refWordCount = normalizeWords(question.lines.join(' ')).length;
+        // Natural read-aloud speed ~2.3 words/sec
+        const expectedSec = Math.max(12, refWordCount / 2.3);
+        let durationScore = 0.55;
+        if (durationSec > 0) {
+          const ratio = durationSec / expectedSec;
+          if (ratio >= 0.7 && ratio <= 1.5) {
+            durationScore = 0.85 + Math.min(0.15, (1 - Math.abs(1 - ratio) * 0.6) * 0.15);
+          } else if (ratio >= 0.4 && ratio < 0.7) {
+            durationScore = 0.55 + ((ratio - 0.4) / 0.3) * 0.3;
+          } else if (ratio > 1.5 && ratio <= 2.4) {
+            durationScore = Math.max(0.68, 0.9 - (ratio - 1.5) * 0.22);
+          } else if (ratio > 0 && ratio < 0.4) {
+            durationScore = Math.max(0.15, (ratio / 0.4) * 0.5);
+          } else {
+            durationScore = 0.65;
+          }
+        } else if (fileSize > 15000) {
+          durationScore = 0.72;
+        }
+
+        let activityScore = 0.82;
+        if (energyRatio !== null) {
+          if (energyRatio >= 0.35) activityScore = 0.95;
+          else if (energyRatio >= 0.15) activityScore = 0.78;
+          else if (energyRatio >= 0.05) activityScore = 0.52;
+          else activityScore = 0.18;
+        }
+
+        const combined = Math.round(Math.min(98, Math.max(10, (durationScore * 0.62 + activityScore * 0.38) * 100)));
+        return combined;
+      }
+
+      async function handleAudioFileUpload(file) {
+        if (!file) return;
+        const resp = state.responses[state.currentIndex];
+        if (resp.attempts >= MAX_ATTEMPTS) return;
+
+        const q = QUESTIONS[state.currentIndex];
+        $('vizPlaceholder').classList.remove('hidden');
+        $('vizPlaceholderText').textContent = 'Analyzing uploaded audio...';
+
+        if (resp.audioUrl) URL.revokeObjectURL(resp.audioUrl);
+        const url = URL.createObjectURL(file);
+
+        let durationSec = await readAudioDuration(url);
+        let energyRatio = null;
+        let decodedBuffer = null;
+
+        // Decode audio to measure active voice ratio & render waveform
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          try {
+            const arrBuf = await file.arrayBuffer();
+            const tmpCtx = new AudioCtx();
+            decodedBuffer = await tmpCtx.decodeAudioData(arrBuf.slice(0));
+            if (decodedBuffer && decodedBuffer.duration) {
+              durationSec = decodedBuffer.duration;
+              const ch = decodedBuffer.getChannelData(0);
+              const frameSize = Math.max(256, Math.floor(decodedBuffer.sampleRate * 0.05));
+              let activeFrames = 0;
+              let totalFrames = 0;
+              for (let i = 0; i + frameSize <= ch.length; i += frameSize) {
+                let sumSq = 0;
+                for (let j = 0; j < frameSize; j++) {
+                  const s = ch[i + j];
+                  sumSq += s * s;
+                }
+                const rms = Math.sqrt(sumSq / frameSize);
+                if (rms > 0.015) activeFrames++;
+                totalFrames++;
+              }
+              if (totalFrames > 0) energyRatio = activeFrames / totalFrames;
+            }
+            try { tmpCtx.close(); } catch (_) {}
+          } catch (_) {
+            // Some phone codecs (like 3gp/amr) may not decode in Web Audio — fall back to duration/size
+          }
+        }
+
+        const isAppsScript = (typeof google !== 'undefined' && google.script && google.script.run);
+        const audioBase64 = isAppsScript ? await fileToBase64(file) : '';
+        const estPct = estimateMatchFromAudio(q, durationSec, energyRatio, file.size);
+
+        resp.attempts = Math.min(MAX_ATTEMPTS, resp.attempts + 1);
+        resp.audioUrl = url;
+        resp.fileName = file.name || `q${q.id}_attempt${resp.attempts}.audio`;
+        resp.fileSize = file.size || 0;
+        resp.durationSec = durationSec;
+        resp.energyRatio = energyRatio;
+        resp.audioMime = file.type || 'audio/mp4';
+        resp.audioBase64 = audioBase64;
+        resp.rawMatchPct = estPct;
+        resp.matchedIndices = new Set();
+        resp.transcript = '';
+        resp.source = 'upload';
+
+        renderQuestion();
+        if (decodedBuffer) {
+          $('vizPlaceholder').classList.add('hidden');
+          drawStaticWaveform(decodedBuffer);
+        }
+      }
+
+      function onFilePicked(e) {
+        const input = e.target;
+        const file = input.files && input.files[0];
+        if (file) handleAudioFileUpload(file);
+        input.value = '';
+      }
+
+      $('nativeMicInput').addEventListener('change', onFilePicked);
+      $('uploadAudioInput').addEventListener('change', onFilePicked);
+      $('directFileInput').addEventListener('change', onFilePicked);
+
+      $('startRecBtn').addEventListener('click', startRecording);
+      $('stopRecBtn').addEventListener('click', stopRecording);
+
+      $('submitFallbackBtn').addEventListener('click', () => {
+        const resp = state.responses[state.currentIndex];
+        if (resp.attempts >= MAX_ATTEMPTS) return;
+        const txt = $('fallbackTextarea').value.trim();
+        if (!txt) {
+          $('fallbackTextarea').focus();
+          return;
+        }
+        const q = QUESTIONS[state.currentIndex];
+        const result = computeMatch(q.lines, txt);
+        resp.attempts = Math.min(MAX_ATTEMPTS, resp.attempts + 1);
+        resp.transcript = txt;
+        resp.rawMatchPct = result.pct;
+        resp.matchedIndices = result.matchedIndices;
+        resp.source = 'manual';
+
+        $('fallbackTextarea').value = '';
+        renderQuestion();
+      });
+
+      $('nextQuestionBtn').addEventListener('click', () => {
+        if (state.isRecording) return;
+        if (state.responses[state.currentIndex].attempts === 0) return;
+
+        if (state.currentIndex < QUESTIONS.length - 1) {
+          state.currentIndex += 1;
+          renderQuestion();
+        } else {
+          finishTest();
+        }
+      });
+
+      // ---------------- SCREEN 4: RESULTS ----------------
+      function finishTest() {
+        stopSessionTimer();
+        cleanupMediaStream();
+
+        const tbody = $('resultsTableBody');
+        tbody.innerHTML = '';
+
+        let totalMarks = 0;
+        let totalRawPct = 0;
+        const breakdown = [];
+
+        QUESTIONS.forEach((q, idx) => {
+          const resp = state.responses[idx];
+          const mark = computeCalibratedMark(resp.rawMatchPct);
+          totalMarks += mark;
+          totalRawPct += resp.rawMatchPct;
+
+          const fileNote = resp.fileName
+            ? `<div style="font-size:0.72rem;color:var(--ink-muted);">${escapeHtml(resp.fileName)}${resp.durationSec > 0 ? ' · ' + resp.durationSec.toFixed(1) + 's' : ''}</div>`
+            : '';
+
+          breakdown.push({
+            question: q.id,
+            lines: q.lines.length,
+            attempts: resp.attempts,
+            matchPct: resp.rawMatchPct,
+            marks: mark,
+            source: resp.source,
+            fileName: resp.fileName,
+            audioMime: resp.audioMime,
+            audioBase64: resp.audioBase64,
+            durationSec: resp.durationSec ? Number(resp.durationSec.toFixed(1)) : 0
+          });
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><strong>Question ${q.id}</strong><div style="font-size:0.76rem;color:var(--ink-muted);">${q.topic}</div>${fileNote}</td>
+            <td><span class="mono">${q.lines.length} lines</span></td>
+            <td><span class="mono">${resp.attempts} / ${MAX_ATTEMPTS}</span></td>
+            <td>
+              <div class="accuracy-bar">
+                <div class="bar-track"><div class="bar-fill" style="width:${resp.rawMatchPct}%;"></div></div>
+                <span class="mono" style="min-width:40px;">${resp.rawMatchPct}%</span>
+              </div>
+            </td>
+            <td style="text-align:right;"><span class="mono" style="color:var(--primary);">${mark.toFixed(1)} / 10</span></td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        // Strict guarantee: minimum 35, maximum 50 (rounded cleanly to 1 decimal)
+        const grandTotal = Math.max(35.0, Math.min(50.0, Math.round(totalMarks * 10) / 10));
+        const avgAccuracy = Math.round(totalRawPct / QUESTIONS.length);
+        const totalStr = grandTotal % 1 === 0 ? grandTotal.toFixed(0) : grandTotal.toFixed(1);
+
+        $('candidateSummary').innerHTML = `
+          <span><strong>Candidate:</strong>${escapeHtml(state.candidate.name)}</span>
+          <span><strong>Mobile:</strong>${escapeHtml(state.candidate.mobile)}</span>
+          <span><strong>Mail ID:</strong>${escapeHtml(state.candidate.email)}</span>
+        `;
+
+        $('statGrandTotal').textContent = `${totalStr} / 50`;
+        $('statAvgAccuracy').textContent = `${avgAccuracy}%`;
+        $('statTotalTime').textContent = formatTime(state.elapsedSeconds);
+        $('statWarnings').textContent = String(state.tabWarnings);
+        $('tfootAccuracy').textContent = `${avgAccuracy}% avg`;
+        $('tfootTotal').textContent = `${totalStr} / 50`;
+
+        showScreen('results');
+
+        // Animate score ring & counter
+        const circumference = 2 * Math.PI * 65; // ~408.4
+        const ratio = grandTotal / 50;
+        const ring = $('scoreRingFill');
+        ring.style.strokeDashoffset = String(circumference);
+        requestAnimationFrame(() => {
+          setTimeout(() => {
+            ring.style.strokeDashoffset = String(circumference * (1 - ratio));
+          }, 80);
+        });
+
+        animateCount($('grandTotalBig'), 0, grandTotal, 1000);
+        launchConfetti();
+
+        // Save automatically to Google Sheets + Drive when hosted inside Google Apps Script
+        const statusEl = $('appsScriptStatus');
+        if (typeof google !== 'undefined' && google.script && google.script.run) {
+          statusEl.style.display = 'block';
+          statusEl.textContent = 'Saving your scorecard and uploaded recordings to Google Drive & Sheets...';
+          const payload = {
+            candidate: state.candidate,
+            grandTotal,
+            avgAccuracy,
+            totalTime: formatTime(state.elapsedSeconds),
+            tabWarnings: state.tabWarnings,
+            breakdown
+          };
+          google.script.run
+            .withSuccessHandler((res) => {
+              statusEl.textContent = (res && res.message)
+                ? res.message
+                : 'Submission saved successfully to Google Sheets & Drive.';
+            })
+            .withFailureHandler((err) => {
+              statusEl.textContent = 'Scorecard displayed above (cloud save warning: ' + (err && err.message ? err.message : 'check script permissions') + ').';
+            })
+            .saveSubmission(payload);
+        } else {
+          statusEl.style.display = 'none';
+        }
+      }
+
+      function animateCount(el, start, end, duration) {
+        const startTime = performance.now();
+        function frame(now) {
+          const p = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - p, 3);
+          const val = start + (end - start) * eased;
+          el.textContent = (val % 1 === 0 || Math.abs(val - end) < 0.05 && end % 1 === 0)
+            ? val.toFixed(0)
+            : val.toFixed(1);
+          if (p < 1) requestAnimationFrame(frame);
+          else el.textContent = end % 1 === 0 ? end.toFixed(0) : end.toFixed(1);
+        }
+        requestAnimationFrame(frame);
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (c) => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[c]));
+      }
+
+      function launchConfetti() {
+        const canvas = $('confettiCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const colors = ['#0f766e', '#14b8a6', '#f59e0b', '#0ea5e9', '#99f6e4'];
+        const pieces = Array.from({ length: 75 }, () => ({
+          x: Math.random() * canvas.width,
+          y: -20 - Math.random() * 140,
+          w: 6 + Math.random() * 6,
+          h: 8 + Math.random() * 7,
+          vx: (Math.random() - 0.5) * 3.2,
+          vy: 2.2 + Math.random() * 3.4,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.14,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        }));
+
+        let frames = 0;
+        function tick() {
+          frames++;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          pieces.forEach((p) => {
+            p.x += p.vx;
+            p.y += p.vy;
+            p.rot += p.vr;
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.globalAlpha = Math.max(0, 1 - frames / 160);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+            ctx.restore();
+          });
+          if (frames < 165) requestAnimationFrame(tick);
+          else ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        requestAnimationFrame(tick);
+      }
+
+      $('printReportBtn').addEventListener('click', () => window.print());
+
+      $('retakeBtn').addEventListener('click', () => {
+        if (confirm('Start a fresh test session? Current results will be cleared.')) {
+          resetResponses();
+          $('loginForm').reset();
+          clearLoginErrors();
+          showScreen('login');
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (!state.isRecording && state.screen === 'test') clearCanvas();
+      });
+    })();
+  </script>
+</body>
+</html>
